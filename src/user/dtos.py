@@ -1,5 +1,5 @@
 from pydantic import BaseModel , Field , EmailStr
-
+from datetime import datetime
 
 class UserSchema(BaseModel):
 
@@ -34,6 +34,17 @@ class ChangePassword(BaseModel):
     current_pass:str
     new_pass:str = Field(min_length=8 , max_length=12)
     confirm_new_pass:str = Field(min_length=8 , max_length=12)
+
+class PasswordResetSchema(BaseModel):
+    token:str
+    new_password:str = Field(min_length=8)
+
+
+class TokenResetResponseSchema(BaseModel):
+    user_id:int
+    token:str
+    expires_at:datetime
+    used:bool
 
 
 

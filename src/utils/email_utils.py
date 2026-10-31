@@ -6,6 +6,7 @@ from email.message import EmailMessage
 
 load_dotenv()
 
+
 def send_email(to_email:str , subject:str , body:str):
     message = EmailMessage()
     message["From"] = os.getenv("EMAIL_USER")
@@ -24,12 +25,4 @@ def send_email(to_email:str , subject:str , body:str):
             os.getenv("EMAIL_PASS")
         )
         server.send_message(message)
-        
-send_email(
-    to_email="anshmgy@gmail.com",
-    subject="FastAPI Blog Email Test",
-    body="Success! Your FastAPI Blogapp can send emails."
-)
-
-print("Email sent successfully!")
         

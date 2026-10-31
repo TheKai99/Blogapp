@@ -1,14 +1,16 @@
 from fastapi import HTTPException ,status , Depends , Request
 from sqlalchemy.orm import Session
-from src.user.models import UserModel
+from src.user.models import UserModel , PasswordResetToken
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select , func
+from sqlalchemy import select , func , delete
 from src.user.dtos import UserSchema , UserUpdateSchema , UserLoginSchema , ChangePassword
 from src.utils.settings import settings
 from pwdlib import PasswordHash
 from fastapi.security import OAuth2PasswordRequestForm
 from typing import Annotated
 import jwt
+import secrets
+import hashlib
 from jwt.exceptions import InvalidTokenError
 from datetime import datetime
 from datetime import timedelta
@@ -16,6 +18,7 @@ from fastapi.templating import Jinja2Templates
 from src.utils.image_utils import process_profile_image , delete_profile_image
 from PIL import UnidentifiedImageError
 from starlette.concurrency import run_in_threadpool
+from src.utils.email_utils import send_email
 
 templates = Jinja2Templates(directory="templates")
 
@@ -223,3 +226,78 @@ async def change_password(data:ChangePassword , current_user , db):
 
 
 
+async def get_token(email ,db):
+
+    result = await db.execute(select(UserModel).where(UserModel.email == email))
+    user = result.scalar_one_or_none()
+
+    if not user:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND , detail="This email not found in our db")
+
+    user_id = user.id
+
+    await db.execute(
+    delete(PasswordResetToken).where(PasswordResetToken.user_id == user.id)
+    )
+
+    reset_token = secrets.token_urlsafe(32)
+
+    stored_hashed_key = hashlib.sha256(reset_token.encode()).hexdigest()
+
+    exp_time = datetime.now() + timedelta(minutes=settings.RESET_TOKEN_EXPIRE_MINUTES)
+
+    
+    print(user_id)
+
+    token_data = PasswordResetToken(
+        user_id = user_id,
+        token = stored_hashed_key,
+        expires_at = exp_time
+    )
+
+    send_email(
+        to_email=email,
+        subject="Reset your password",
+        body=f"Click the link below to reset your password:\n\n{reset_token}\n\nThis link expires in 15 minutes. If you didn't request this, ignore this email.",
+    )
+
+    db.add(token_data)
+    await db.commit()
+
+    return {"msg":"mail send to your email if registered" , "token":reset_token}
+
+
+
+
+async def reset_password(data , db):
+    details = data.model_dump()
+    token = details["token"]
+    new_pass = details["new_password"]
+
+
+    submitted_token = hashlib.sha256(token.encode()).hexdigest()
+
+
+    result = await db.execute(select(PasswordResetToken).where(PasswordResetToken.token == submitted_token))
+    is_token = result.scalar_one_or_none()
+
+    if not is_token:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN , detail="unable to reset password")
+
+
+    if datetime.now() > is_token.expires_at:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST , detail="token expired try again")
+
+
+    user_id = is_token.user_id
+
+    result = await db.execute(select(UserModel).where(UserModel.id == user_id))
+    user = result.scalar_one_or_none()
+
+    if not user:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND , detail="User not found")
+
+    user.password_hash = get_password_hash(new_pass)
+    await db.commit()
+
+    return {"msg":"Password changed successfully"}

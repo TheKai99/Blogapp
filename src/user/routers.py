@@ -1,9 +1,10 @@
 from fastapi import APIRouter , Depends , status , Request , UploadFile
 from src.user import controllers
 from src.user.models import UserModel
-from src.user.dtos import UserSchema , UserResponseSchema , UserUpdateSchema , UserLoginSchema , ChangePassword
+from src.user.dtos import UserSchema , UserResponseSchema , UserUpdateSchema , UserLoginSchema , ChangePassword , TokenResetResponseSchema,PasswordResetSchema
 from sqlalchemy.orm import Session
 from sqlalchemy import select
+from pydantic import EmailStr
 from src.utils.db import get_db
 from sqlalchemy.ext.asyncio import AsyncSession
 from fastapi.templating import Jinja2Templates
@@ -83,3 +84,14 @@ async def update_profile_pic(file:UploadFile,
 @user_routes.post("/change-password")
 async def change_password(data:ChangePassword , current_user = Depends(get_current_user_id) , db:AsyncSession = Depends(get_db)):
     return await controllers.change_password(data , current_user , db)
+
+
+@user_routes.post("/api/get_reset_token/{email}")
+async def get_token(email:EmailStr , db:AsyncSession = Depends(get_db)):
+    return await controllers.get_token(email , db)
+
+
+
+@user_routes.post("/api/reset_password")
+async def reset_password(data:PasswordResetSchema , db:AsyncSession = Depends(get_db)):
+    return await controllers.reset_password(data , db)
