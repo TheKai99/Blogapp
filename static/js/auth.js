@@ -8,19 +8,11 @@ if (registerForm) {
         const username = document.querySelector("#username").value.trim();
         const email = document.querySelector("#email").value.trim();
         const password = document.querySelector("#password").value;
-        const confirmPassword = document.querySelector("#confirm-password").value;
-
         const errorBox = document.querySelector("#register-error");
         const submitButton = document.querySelector("#register-submit");
 
         errorBox.classList.add("d-none");
         errorBox.textContent = "";
-
-        if (password !== confirmPassword) {
-            errorBox.textContent = "Passwords do not match.";
-            errorBox.classList.remove("d-none");
-            return;
-        }
 
         submitButton.disabled = true;
 
@@ -40,12 +32,49 @@ if (registerForm) {
             if (response.ok) {
                 window.location.href = "/user/login";
             } else {
+                
                 const errorData = await response.json();
+                console.log("STATUS:", response.status);
+                console.log("ERROR DATA:", errorData);
+                console.log("ERROR BOX:", errorBox);
 
-                errorBox.textContent =
-                    typeof errorData.detail === "string"
-                        ? errorData.detail
-                        : "Registration failed. Please check your details.";
+                if (typeof errorData.detail === "string") {
+                    errorBox.textContent = errorData.detail;
+
+                } else if (Array.isArray(errorData.detail)) {
+                    errorBox.textContent = errorData.detail.map(error => {
+                        const field = error.loc[error.loc.length - 1];
+
+                        // Username errors
+                        if (field === "username" && error.type === "string_too_short") {
+                            return "Username must be at least 3 characters long.";
+                        }
+
+                        if (field === "username" && error.type === "string_too_long") {
+                            return "Username is too long.";
+                        }
+
+                        // Email errors
+                        if (field === "email" && error.type === "value_error") {
+                            return "Please enter a valid email address.";
+                        }
+
+                        // Password errors
+                        if (field === "password" && error.type === "string_too_short") {
+                            return "Password must be at least 8 characters long.";
+                        }
+
+                        if (field === "password" && error.type === "string_too_long") {
+                            return "Password is too long.";
+                        }
+
+                        return error.msg;
+
+                    }).join(", ");
+
+                } else {
+                    errorBox.textContent = "Registration failed. Please check your details.";
+                }
 
                 errorBox.classList.remove("d-none");
             }
@@ -100,7 +129,7 @@ if (loginForm) {
 
                 // get token from the cookie
 
-                window.location.href = "/blog/home";
+                window.location.href = "/";
 
             } else {
                 errorBox.textContent =
@@ -129,11 +158,11 @@ if (loginForm) {
 
 const logOutBtn = document.getElementById("account-logout-btn");
 
-logOutBtn.addEventListener("click" , function(){
+logOutBtn.addEventListener("click", function () {
 
     localStorage.removeItem("access_token");
 
-    window.location.href = "/blog/home";
+    window.location.href = "/";
 
 
 });

@@ -21,7 +21,7 @@ class UserResponseSchema(BaseModel):
     username:str
     email:EmailStr
     image_file:str | None = None
-    image_path:str
+    image_path:str | None = None
 
 
 class UserUpdateSchema(BaseModel):
@@ -34,6 +34,10 @@ class ChangePassword(BaseModel):
     current_pass:str
     new_pass:str = Field(min_length=8 , max_length=12)
     confirm_new_pass:str = Field(min_length=8 , max_length=12)
+
+
+class EmailSchema(BaseModel):
+    email:EmailStr
 
 class PasswordResetSchema(BaseModel):
     token:str

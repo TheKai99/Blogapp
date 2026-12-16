@@ -284,8 +284,6 @@
             }
 
         });
-
-
     }
 
 
@@ -322,7 +320,7 @@
         token = localStorage.getItem("access_token");
 
         if (!token) {
-            window.location.href = "/blog/home";
+            window.location.href = "/";
             return;
         }
 
@@ -348,14 +346,6 @@
         }
 
     });
-
-
-
-
-
-
-
-
 
 
     AccountDetails();

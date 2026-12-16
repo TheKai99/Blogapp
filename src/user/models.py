@@ -1,7 +1,7 @@
 from sqlalchemy import Column , Integer , String , Boolean , DateTime ,ForeignKey
 from sqlalchemy.orm import relationship 
 from datetime import datetime
-
+from src.utils.supabase_strorage import get_profile_image_url
 from src.utils.db import Base
 
 class PasswordResetToken(Base):
@@ -40,5 +40,6 @@ class UserModel(Base):
     @property
     def image_path(self):
         if self.image_file:
-            return f"/media/profile_pics/{self.image_file}"
+            return get_profile_image_url(self.image_file)
+        
         return "/static/profile_pics/default.jpg"

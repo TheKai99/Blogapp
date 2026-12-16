@@ -1,7 +1,7 @@
 from fastapi import APIRouter , Depends , status , Request , UploadFile
 from src.user import controllers
 from src.user.models import UserModel
-from src.user.dtos import UserSchema , UserResponseSchema , UserUpdateSchema , UserLoginSchema , ChangePassword , TokenResetResponseSchema,PasswordResetSchema
+from src.user.dtos import UserSchema , UserResponseSchema , UserUpdateSchema ,ChangePassword ,PasswordResetSchema , EmailSchema
 from sqlalchemy.orm import Session
 from sqlalchemy import select
 from pydantic import EmailStr
@@ -41,7 +41,7 @@ async def login_page(request:Request):
     )
 
 
-@user_routes.post("/register" , response_model=UserResponseSchema)
+@user_routes.post("/register" , response_model=UserResponseSchema , status_code=status.HTTP_201_CREATED)
 async def register_user(request:Request , data:UserSchema , db:AsyncSession = Depends(get_db)):
     return await controllers.register_user(request , data , db)
 
@@ -86,12 +86,27 @@ async def change_password(data:ChangePassword , current_user = Depends(get_curre
     return await controllers.change_password(data , current_user , db)
 
 
-@user_routes.post("/api/get_reset_token/{email}")
-async def get_token(email:EmailStr , db:AsyncSession = Depends(get_db)):
-    return await controllers.get_token(email , db)
+
+@user_routes.get("/get_reset_token")
+async def email_page(request: Request):
+    return templates.TemplateResponse(
+        request,
+        "forget_pass.html"
+    )
 
 
+@user_routes.post("/get_reset_token")
+async def get_token(data:EmailSchema , db:AsyncSession = Depends(get_db)):
+    return await controllers.get_token(data , db)
 
-@user_routes.post("/api/reset_password")
+@user_routes.get("/reset_password")
+async def final_reset_page(request: Request):
+    return templates.TemplateResponse(
+        request,
+        "reset_pass.html"
+    )
+
+
+@user_routes.post("/reset_password")
 async def reset_password(data:PasswordResetSchema , db:AsyncSession = Depends(get_db)):
     return await controllers.reset_password(data , db)

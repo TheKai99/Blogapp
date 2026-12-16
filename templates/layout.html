@@ -61,61 +61,38 @@
 </head>
 
 <body class="d-flex flex-column min-vh-100">
+
   <header class="site-header">
-    <nav class="navbar navbar-expand-md bg-steel fixed-top" data-bs-theme="dark">
-      <div class="container">
-        <a class="navbar-brand me-4" href="{{ url_for('home')}}">FastAPI Blog</a>
-        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarToggle"
-          aria-controls="navbarToggle" aria-expanded="false" aria-label="Toggle navigation">
-          <span class="navbar-toggler-icon"></span>
-        </button>
-        <div class="collapse navbar-collapse" id="navbarToggle">
-          <div class="navbar-nav me-auto">
-            <a class="nav-link active" aria-current="page" href="{{ url_for('home')}}">Home</a>
-          </div>
-          <!-- Navbar Right Side -->
+    <nav class="navbar fixed-top tweek-navbar">
+      <div class="container-fluid px-4">
 
-          <!--create blog button -->
+        <!-- Brand -->
+        <a class="navbar-brand tweek-brand" href="{{ url_for('home') }}">
+          Tweek
+        </a>
 
-
-          <div class="navbar-nav">
-
-            <!-- Shown when logged out -->
-            <div id="loggedOutNav">
-              <a class="btn btn-outline-light mb-2 mb-md-0 me-md-2" href="{{ url_for('login_page') }}">Login</a>
-              <a class="btn btn-light mb-2 mb-md-0 me-md-3" href="{{ url_for('register_page') }}">Register</a>
-            </div>
-
-            <!-- Shown when logged in (hidden by default, shown via JS) -->
-            <div id="loggedInNav" class="d-none">
-              <button id="create-blog-btn" class="btn btn-success mb-2 mb-md-0 me-md-2">
-                Create Blog
-              </button>
-              <a id="usernameDisplay" href="{{ url_for('account_page') }}" class="navbar-text me-md-2"></a>
-            </div>
-
-            <div class="nav-item dropdown">
-              <a class="nav-link dropdown-toggle" href="#" role="button" id="bd-theme" data-bs-toggle="dropdown"
-                aria-expanded="false">
-                <span id="bd-theme-text">🌗 Auto</span>
-              </a>
-              <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="bd-theme">
-                <li>
-                  <button class="dropdown-item" type="button" data-bs-theme-value="light">🌝 Light</button>
-                </li>
-                <li>
-                  <button class="dropdown-item" type="button" data-bs-theme-value="dark">🌚 Dark</button>
-                </li>
-                <li>
-                  <button class="dropdown-item" type="button" data-bs-theme-value="auto">🌗 Auto</button>
-                </li>
-              </ul>
-            </div>
-          </div>
+        <!-- Logged out -->
+        <div id="loggedOutNav" class="ms-auto">
+          <a class="btn btn-outline-primary me-2" href="{{ url_for('login_page') }}">Login</a>
+          <a class="btn btn-primary" href="{{ url_for('register_page') }}">Register</a>
         </div>
+
+        <!-- Logged in -->
+        <div id="loggedInNav" class="d-none align-items-center ms-auto">
+          <a href="{{ url_for('account_page') }}">
+            <img id="currentUserAvatar" class="navbar-avatar" src="/static/profile_pics/default.jpg"
+              alt="Profile picture">
+          </a>
+
+          <button id="account-logout-btn" class="logout-btn ms-3" type="button">
+            Logout
+          </button>
+        </div>
+
       </div>
     </nav>
   </header>
+
   <div id="create-blog-modal">
 
     <div class="create-blog-content">
@@ -158,31 +135,14 @@
   </div>
   </div>
 
-  <main role="main" class="container">
-    <div class="row">
-      <div class="col-md-8">
-        {% block content %}
-        {% endblock content %}
-      </div>
-      <aside class="col-md-4">
-        <div class="content-section py-3 px-4 mb-4">
-          <h3>Our Sidebar</h3>
-          <p class="text-body-secondary">You can put any information here you'd like.</p>
-          <ul class="list-group">
-            <li class="list-group-item">Latest Posts</li>
-            <li class="list-group-item">Announcements</li>
-            <li class="list-group-item">Calendars</li>
-            <li class="list-group-item">etc</li>
-          </ul>
-        </div>
-      </aside>
-    </div>
+  <main role="main" class="container-fluid">
+    {% block content %}{% endblock content %}
   </main>
 
   <footer class="mt-auto py-3 bg-body-tertiary border-top">
     <div class="container text-center">
       <p class="text-body-secondary mb-0">
-        © <span id="year"></span> Corey Schafer
+        © <span id="year"></span> Tweek by Shubh
       </p>
     </div>
   </footer>
@@ -196,30 +156,6 @@
     crossorigin="anonymous"></script>
 
   <!-- Dark Mode Toggle -->
-  <script>
-    const setTheme = (theme) => {
-      if (theme === 'auto') {
-        document.documentElement.setAttribute('data-bs-theme',
-          window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-      } else {
-        document.documentElement.setAttribute('data-bs-theme', theme);
-      }
-      localStorage.setItem('theme', theme);
-
-      // Update button text
-      const themeText = { light: '🌝 Light', dark: '🌚 Dark', auto: '🌗 Auto' };
-      document.getElementById('bd-theme-text').textContent = themeText[theme];
-    };
-
-    // Set theme on click
-    document.querySelectorAll('[data-bs-theme-value]').forEach(button => {
-      button.addEventListener('click', () => setTheme(button.getAttribute('data-bs-theme-value')));
-    });
-
-    // Initialize
-    setTheme(localStorage.getItem('theme') || 'auto');
-  </script>
-
 
   <script src="{{ url_for('static', path='js/script.js') }}"></script>
   <script src="{{ url_for('static', path='js/auth.js') }}"></script>

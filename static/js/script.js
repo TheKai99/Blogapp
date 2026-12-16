@@ -55,7 +55,8 @@ async function loadcurrentuser() {
         loggedInNav.classList.remove('d-none');
         loggedInNav.classList.add('d-flex');
         loggedOutNav.classList.add('d-none');
-        document.getElementById('usernameDisplay').textContent = user.email;
+        document.getElementById("currentUserAvatar").src =
+            user.image_path || "/static/profile_pics/default.jpg";
 
 
         return user;
@@ -68,15 +69,19 @@ async function loadcurrentuser() {
 };
 
 
-
-
 // blog create button and model section
+
 const createBlogModal = document.getElementById("create-blog-modal");
 const createBlogButton = document.getElementById("create-blog-btn");
 
-createBlogButton.addEventListener("click", function () {
-    createBlogModal.style.display = "flex";
-});
+if (createBlogButton && createBlogModal) {
+    createBlogButton.addEventListener("click", function () {
+        createBlogModal.style.display = "flex";
+    });
+}
+
+
+
 
 
 // close button
@@ -106,6 +111,44 @@ createBlogModal.addEventListener("click", function (event) {
 });
 
 
+const myPostsLink = document.getElementById("my-posts-link");
+
+if (myPostsLink) {
+    myPostsLink.addEventListener("click", async function (event) {
+        event.preventDefault();
+
+        const token = localStorage.getItem("access_token");
+
+        if (!token) {
+            window.location.href = "/login";
+            return;
+        }
+
+        try {
+            const response = await fetch("/user/me", {
+                headers: {
+                    "Authorization": `Bearer ${token}`
+                }
+            });
+
+            if (!response.ok) {
+                window.location.href = "/login";
+                return;
+            }
+
+            const user = await response.json();
+
+            window.location.href = `/${user.id}/blogs`;
+
+        } catch (error) {
+            console.error("Error fetching current user:", error);
+        }
+    });
+}
+
+
+
+
 // to get the data from the model form and then send it to the api endpoints the page refresh along with the jwt
 const createBlogForm = document.querySelector(".create-blog-form");
 
@@ -126,7 +169,7 @@ createBlogForm.addEventListener("submit", async function (event) {
 
     console.log("Sending", title, content);
 
-    const response = await fetch("/blog/create", {
+    const response = await fetch("/create", {
         method: "POST",
         headers: {
             "content-type": "application/json",
@@ -211,7 +254,7 @@ if (updateBlogForm) {
         const blogId = updateBlogForm.dataset.blogId;
 
         console.log("Getting", title, content, blogId);
-        
+
 
         const token = localStorage.getItem("access_token");
 
@@ -288,7 +331,7 @@ if (delBlogForm) {
         const token = localStorage.getItem("access_token");
 
 
- 
+
         const response = await fetch(`/blog/${blogId}`, {
             method: "DELETE",
             headers: {
@@ -298,7 +341,7 @@ if (delBlogForm) {
         });
 
         if (response.ok) {
-            window.location.href = "/blog/home";   // or window.location.href = "/" to go to the blogs page
+            window.location.href = "/";   // or window.location.href = "/" to go to the blogs page
         } else {
             console.error("Failed:", response.status, await response.text());
         }
@@ -318,16 +361,7 @@ if (delBlogForm) {
 //-----------------------------------------------------------------//
 
 
-
-
-
-
-
-
-
-
-
-
 document.addEventListener("DOMContentLoaded", () => {
     loadcurrentuser();
+
 });

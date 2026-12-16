@@ -10,7 +10,7 @@ from src.utils.db import get_db
 from src.utils.dependency import get_current_user_id
 
 
-blog_routes = APIRouter(prefix="/blog")
+blog_routes = APIRouter(prefix="")
 
 
 # creating blog
@@ -19,8 +19,8 @@ async def create_blog(blog:BlogSchema , db:AsyncSession = Depends(get_db) , user
     return await controllers.create_blog(blog , db , user_id)
 
 
-#Home section
-@blog_routes.get("/home")
+#Home section to relaod it with the page data
+@blog_routes.get("/")
 async def home(request:Request,page:int = Query(default=1 , ge=1), db:AsyncSession = Depends(get_db)):
     return await controllers.home(request,page , db)
 

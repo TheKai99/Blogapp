@@ -1,36 +1,122 @@
 {% extends "layout.html" %}
+
 {% block content %}
-  {% for blog in blogs %}
-    <article class="content-section py-3 px-4 mb-4">
-      <div class="d-flex align-items-start gap-4">
-        <img class="rounded-circle article-img flex-shrink-0"
-             src="{{ blog.author.image_path}}"
-             alt="{{ blog.author.username }}'s profile picture"
-             width="64"
-             height="64"
-             loading="lazy">
-        <div class="flex-grow-1">
-          <div class="article-metadata mb-2">
-            <a class="me-2" href="{{url_for('user_blog_page' , user_id = blog.author.id)}}">{{ blog.author.username }}</a>
-            <small class="text-body-secondary">{{ blog.date_published.strftime(" %B %d , %Y") }}</small>
-          </div>
-          <h2>
-            <a class="article-title" href="{{ url_for('get_blog' , blog_id = blog.id)}}">{{ blog.title }}</a>
-          </h2>
-          <p class="article-content">{{ blog.content }}</p>
-        </div>
+
+<div class="home-layout">
+
+  <!-- Left Sidebar -->
+  <aside class="home-sidebar">
+
+    <a href="{{ url_for('home') }}" class="sidebar-link active">
+      <span>⌂</span>
+      Home
+    </a>
+
+    <button type="button" id="create-blog-btn" class="sidebar-link">
+      <span>＋</span>
+      Create
+    </button>
+
+    <a href="#" id="my-posts-link" class="sidebar-link">
+      <span>▤</span>
+      Posts
+    </a>
+
+    <a href="{{ url_for('account_page') }}" class="sidebar-link">
+      <span>◉</span>
+      Account
+    </a>
+
+  </aside>
+
+
+  <!-- Main Home Content -->
+  <section class="home-main">
+
+    <!-- Users Section -->
+    <div class="users-section">
+      <div class="section-heading">
+        <h3>Users</h3>
+        <a href="#">See All</a>
       </div>
-    </article>
-  {% endfor %}
-  <div class="pagination">
-    {% if has_previous %}
+
+      <div class="users-list">
+        {% for user in users %}
+        <a href="{{ url_for('user_blog_page', user_id=user.id) }}" class="user-item">
+
+          <img src="{{ user.image_path or '/static/profile_pics/default.jpg' }}" alt="{{ user.username }}"
+            class="user-avatar">
+
+          <span>{{ user.username }}</span>
+
+        </a>
+        {% endfor %}
+      </div>
+    </div>
+
+
+    <!-- Posts Section -->
+    <div class="posts-section">
+
+      <h2 class="posts-heading">Posts</h2>
+
+      {% for blog in blogs %}
+
+      <article class="content-section post-card">
+
+        <div class="post-author">
+          <img class="article-img rounded-circle" src="{{ blog.author.image_path }}"
+            alt="{{ blog.author.username }}'s profile picture" loading="lazy">
+
+          <div class="post-author-info">
+            <a href="{{ url_for('user_blog_page', user_id=blog.author.id) }}">
+              {{ blog.author.username }}
+            </a>
+
+            <small class="text-body-secondary">
+              {{ blog.date_published.strftime("%B %d, %Y") }}
+            </small>
+          </div>
+        </div>
+
+        <div class="post-content">
+
+          <h3>
+            <a class="article-title" href="{{ url_for('get_blog', blog_id=blog.id) }}">
+              {{ blog.title }}
+            </a>
+          </h3>
+
+          <p class="article-content">{{ blog.content }}</p>
+
+          <a class="read-more" href="{{ url_for('get_blog', blog_id=blog.id) }}">
+            Read More
+          </a>
+
+        </div>
+
+      </article>
+
+      {% endfor %}
+
+
+      <!-- Pagination -->
+      <div class="pagination">
+        {% if has_previous %}
         <a href="/blog/home/?page={{ page - 1 }}">Previous</a>
-    {% endif %}
+        {% endif %}
 
-    <span>Page {{ page }}</span>
+        <span>Page {{ page }}</span>
 
-    {% if has_next %}
+        {% if has_next %}
         <a href="/blog/home/?page={{ page + 1 }}">Next</a>
-    {% endif %}
+        {% endif %}
+      </div>
+
+    </div>
+
+  </section>
+
 </div>
+
 {% endblock content %}

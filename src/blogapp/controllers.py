@@ -5,6 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.blogapp.models import BlogModel
 from fastapi.templating import Jinja2Templates
 from fastapi import Request
+from src.utils.supabase_strorage import get_profile_image_url
 from fastapi import HTTPException , status
 from src.user.models import UserModel
 
@@ -24,9 +25,14 @@ async def home(request:Request ,page,db:AsyncSession):
     result = await db.execute(select(BlogModel)
                         .options(selectinload(BlogModel.author))
                         .order_by(BlogModel.date_published.desc()).offset(offset).limit(limit))
-    blogs = result.scalars().all()
+    blogs = result.scalars().all()   
+    
+    users_result = await db.execute(select(UserModel))
+    users = users_result.scalars().all()
+    
     return templates.TemplateResponse(request , "home.html" , {"blogs":blogs , "title":"Home",
                                                                "page":page,
+                                                               "users":users,
                                                                "total":total,
                                                                "has_previous":page>1,
                                                                "has_next":offset + len(blogs) < total})
@@ -48,6 +54,7 @@ async def create_blog(blog: BlogSchema, db: AsyncSession , user_id:int):
     return new_blog
 
 from src.utils.dependency import get_current_user_id
+
 
 #individual blog posts
 async def get_blog(request: Request, blog_id: int,  db: AsyncSession):
@@ -174,3 +181,4 @@ async def get_all_blogs(page , db:AsyncSession):
     result = await db.execute(select(BlogModel).order_by(BlogModel.date_published.desc()).offset(offset).limit(limit))
     all_blogs = result.scalars().all()
     return all_blogs , total
+

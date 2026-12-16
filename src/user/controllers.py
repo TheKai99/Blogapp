@@ -15,10 +15,11 @@ from jwt.exceptions import InvalidTokenError
 from datetime import datetime
 from datetime import timedelta
 from fastapi.templating import Jinja2Templates
-from src.utils.image_utils import process_profile_image , delete_profile_image
+from src.utils.image_utils import process_profile_image
 from PIL import UnidentifiedImageError
 from starlette.concurrency import run_in_threadpool
 from src.utils.email_utils import send_email
+from src.utils.supabase_strorage import upload_profile_image , delete_profile_image , get_profile_image_url
 
 templates = Jinja2Templates(directory="templates")
 
@@ -105,7 +106,13 @@ async def get_current_user(token , db):
     if is_user is None:
         raise  HTTPException(status_code=status.HTTP_401_UNAUTHORIZED , detail="User not found")
 
-    return is_user
+    return {
+    "id": is_user.id,
+    "username": is_user.username,
+    "email": is_user.email,
+    "image_file": is_user.image_file,
+    "image_path": get_profile_image_url(is_user.image_file)
+}
     
 
 
@@ -174,7 +181,7 @@ async def update_profile_pic(file , current_user , db):
                             detail=f"file to large the accepted size is {settings.MAX_UPLOAD_SIZE_BYTES // (1024*1024)}MB")
 
     try:
-        new_filename = await run_in_threadpool(process_profile_image , content)
+        processed = await run_in_threadpool(process_profile_image , content)
 
     except UnidentifiedImageError as err:
         raise HTTPException(
@@ -184,17 +191,24 @@ async def update_profile_pic(file , current_user , db):
 
     result = await db.execute(select(UserModel).where(UserModel.id == current_user))
     user = result.scalar_one_or_none()
+    
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="User not found"
+            )
 
     old_filename = user.image_file
-
+    
+    new_filename = await run_in_threadpool(upload_profile_image , processed)
     user.image_file = new_filename
-
+    
     await db.commit()
     await db.refresh(user)
 
 
     if old_filename:
-        delete_profile_image(old_filename)
+     await run_in_threadpool(delete_profile_image, old_filename)
 
     return user
 
@@ -226,7 +240,11 @@ async def change_password(data:ChangePassword , current_user , db):
 
 
 
-async def get_token(email ,db):
+async def get_token(data ,db):
+
+    email = data.email
+
+    print(email)
 
     result = await db.execute(select(UserModel).where(UserModel.email == email))
     user = result.scalar_one_or_none()
@@ -255,10 +273,27 @@ async def get_token(email ,db):
         expires_at = exp_time
     )
 
+    reset_url = (
+        f"{settings.BASE_URL}/user/reset_password?token={reset_token}"
+    )
+
+    print(reset_url)
+
     send_email(
         to_email=email,
         subject="Reset your password",
-        body=f"Click the link below to reset your password:\n\n{reset_token}\n\nThis link expires in 15 minutes. If you didn't request this, ignore this email.",
+        body=f"""
+Hello,{user.username}
+
+We received a request to reset your password.
+
+Click the link below to reset it:
+
+{reset_url}
+
+This link will expire in 15 minutes.
+If you didn't request this, ignore this email.
+""",
     )
 
     db.add(token_data)

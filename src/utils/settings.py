@@ -11,6 +11,7 @@ class Settings(BaseSettings):
     ACCESS_TOKEN_EXPIRE_MINUTES:int
     RESET_TOKEN_EXPIRE_MINUTES:int
     MAX_UPLOAD_SIZE_BYTES:int = 5*1024*1024
+    BASE_URL:str
 
 
 
